@@ -39,6 +39,11 @@ namespace NotchFlow
         public bool DockAutoHideFullscreen { get; set; } // hide dock in fullscreen apps
         public bool DockShowTooltips { get; set; }       // hover app name bubbles
         public bool DockLaunchBounce { get; set; }       // bounce animation when launching apps
+        public bool LiveWallpaperEnabled { get; set; }
+        public string LiveWallpaperPath { get; set; }
+        public bool LiveWallpaperMuted { get; set; }
+        public double LiveWallpaperVolume { get; set; }
+        public bool LiveWallpaperPauseFullscreen { get; set; }
         public string ScratchpadText { get; set; }
         public List<PinnedShortcut> Shortcuts { get; set; }
         public List<ReminderItem> Reminders { get; set; }
@@ -70,6 +75,11 @@ namespace NotchFlow
             DockAutoHideFullscreen = true;
             DockShowTooltips = true;
             DockLaunchBounce = true;
+            LiveWallpaperEnabled = false;
+            LiveWallpaperPath = "";
+            LiveWallpaperMuted = true;
+            LiveWallpaperVolume = 0.35;
+            LiveWallpaperPauseFullscreen = true;
             ScratchpadText = "";
             Shortcuts = new List<PinnedShortcut>
             {
