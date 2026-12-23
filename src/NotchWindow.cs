@@ -30,6 +30,7 @@ namespace NotchFlow
         private WeatherInfo _weather = new WeatherInfo { City = "Weather", Condition = "Loading...", Icon = "🌤" };
         private TrayManager _tray;
         private MacDockWindow _dock;
+        private LiveWallpaperWindow _liveWallpaper;
 
         private IntPtr _hwnd = IntPtr.Zero;
         private HwndSource _hwndSource;
@@ -354,6 +355,10 @@ namespace NotchFlow
             if (_config.MacDockEnabled)
                 _dock.ActivateDock();
 
+            _liveWallpaper = new LiveWallpaperWindow(_config);
+            if (_config.LiveWallpaperEnabled && !string.IsNullOrWhiteSpace(_config.LiveWallpaperPath))
+                _liveWallpaper.ApplySettingsAndPlay();
+
             _micMuted = CoreAudio.GetMicMute();
             RefreshWeather();
             OnSlowTick(null, EventArgs.Empty);
@@ -398,6 +403,8 @@ namespace NotchFlow
                     NativeInterop.UnregisterHotKey(_hwnd, HOTKEY_GAME_STRIP);
                 }
                 if (_dock != null) { _dock.DeactivateDock(); _dock.Close(); _dock = null; }
+            if (_liveWallpaper != null) { _liveWallpaper.Dispose(); _liveWallpaper = null; }
+                if (_liveWallpaper != null) { _liveWallpaper.Dispose(); _liveWallpaper = null; }
                 NativeInterop.ShowWindowsTaskbar();
                 if (_backdropHooked)
                 {
@@ -424,6 +431,7 @@ namespace NotchFlow
         {
             ConfigStore.Save(_config);
             if (_dock != null) { _dock.DeactivateDock(); _dock.Close(); _dock = null; }
+            if (_liveWallpaper != null) { _liveWallpaper.Dispose(); _liveWallpaper = null; }
             NativeInterop.ShowWindowsTaskbar();
             if (_tray != null) _tray.Dispose();
             Application.Current.Shutdown();
@@ -2010,8 +2018,8 @@ namespace NotchFlow
             subBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             StackPanel pills = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            string[] subs = new string[] { "Dock", "Notch", "Glass", "General" };
-            string[] subLabels = new string[] { "Dock / Taskbar", "Notch", "Liquid Glass", "General" };
+            string[] subs = new string[] { "Dock", "Notch", "Glass", "Wallpaper", "General" };
+            string[] subLabels = new string[] { "Dock / Taskbar", "Notch", "Liquid Glass", "Wallpaper", "General" };
             _settingsSubBtns.Clear();
             for (int i = 0; i < subs.Length; i++)
             {
@@ -2059,6 +2067,7 @@ namespace NotchFlow
             _settingsSubPages["Dock"] = BuildSettingsDockPage();
             _settingsSubPages["Notch"] = BuildSettingsNotchPage();
             _settingsSubPages["Glass"] = BuildSettingsGlassPage();
+            _settingsSubPages["Wallpaper"] = BuildSettingsWallpaperPage();
             _settingsSubPages["General"] = BuildSettingsGeneralPage();
 
             foreach (var kv in _settingsSubPages)
@@ -2136,6 +2145,7 @@ namespace NotchFlow
                 _config.DockAutoHideFullscreen = v;
                 ConfigStore.Save(_config);
                 if (_dock != null) _dock.SetFullscreenHidden(_isFullscreen);
+                if (_liveWallpaper != null) _liveWallpaper.SetFullscreenPaused(_isFullscreen);
             }));
             right.Children.Add(MakeToggleRow("Hover name tooltips", _config.DockShowTooltips, delegate(bool v)
             {
@@ -2229,6 +2239,98 @@ namespace NotchFlow
             AddSliderSetting(right, "Glass blur", 4.0, 34.0, _config.GlassBlur,
                 delegate(double v) { return Math.Round(v) + " px"; },
                 delegate(double v) { _config.GlassBlur = v; ConfigStore.Save(_config); ApplyGlassParameters(); });
+
+            return g;
+        }
+
+        private FrameworkElement BuildSettingsWallpaperPage()
+        {
+            StackPanel left, right;
+            Grid g = MakeTwoColSettingsGrid(out left, out right);
+
+            left.Children.Add(MakeSectionLabel("LIVE WALLPAPER"));
+            left.Children.Add(MakeToggleRow("Enable live wallpaper", _config.LiveWallpaperEnabled, delegate(bool v)
+            {
+                _config.LiveWallpaperEnabled = v;
+                ConfigStore.Save(_config);
+                if (_liveWallpaper != null) _liveWallpaper.ApplySettingsAndPlay();
+                ShowToast(v ? "✦" : "○", v ? "Live Wallpaper On" : "Live Wallpaper Off",
+                    string.IsNullOrWhiteSpace(_config.LiveWallpaperPath) ? "Pick a video file below" : System.IO.Path.GetFileName(_config.LiveWallpaperPath));
+            }));
+
+            TextBlock fileLabel = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(_config.LiveWallpaperPath) ? "No video selected" : System.IO.Path.GetFileName(_config.LiveWallpaperPath),
+                FontSize = 11,
+                Foreground = _theme.TextSecondary,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 8)
+            };
+            left.Children.Add(fileLabel);
+
+            StackPanel btnRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
+            Button browseBtn = MakeSmallPillButton("Choose Video…", delegate
+            {
+                Microsoft.Win32.OpenFileDialog dlg = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = "Select Live Wallpaper Video",
+                    Filter = "Video Files|*.mp4;*.wmv;*.mov;*.avi;*.mkv;*.webm|All Files|*.*"
+                };
+                if (dlg.ShowDialog() == true)
+                {
+                    _config.LiveWallpaperPath = dlg.FileName;
+                    _config.LiveWallpaperEnabled = true;
+                    ConfigStore.Save(_config);
+                    fileLabel.Text = System.IO.Path.GetFileName(dlg.FileName);
+                    if (_liveWallpaper != null) _liveWallpaper.ApplySettingsAndPlay();
+                    ShowToast("✦", "Wallpaper Updated", System.IO.Path.GetFileName(dlg.FileName));
+                }
+            });
+            browseBtn.Margin = new Thickness(0, 0, 6, 0);
+            Button clearBtn = MakeSmallPillButton("Clear", delegate
+            {
+                _config.LiveWallpaperPath = "";
+                _config.LiveWallpaperEnabled = false;
+                ConfigStore.Save(_config);
+                fileLabel.Text = "No video selected";
+                if (_liveWallpaper != null) _liveWallpaper.StopAndHide();
+                ShowToast("○", "Wallpaper Cleared", "Restored static desktop");
+            });
+            btnRow.Children.Add(browseBtn);
+            btnRow.Children.Add(clearBtn);
+            left.Children.Add(btnRow);
+
+            left.Children.Add(new TextBlock
+            {
+                Text = "Supports looping MP4, WMV, MOV, AVI behind desktop icons.",
+                FontSize = 10,
+                Foreground = _theme.TextSecondary,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 4, 0, 0)
+            });
+
+            right.Children.Add(MakeSectionLabel("PLAYBACK & AUDIO"));
+            right.Children.Add(MakeToggleRow("Mute video audio", _config.LiveWallpaperMuted, delegate(bool v)
+            {
+                _config.LiveWallpaperMuted = v;
+                ConfigStore.Save(_config);
+                if (_liveWallpaper != null) _liveWallpaper.UpdateAudio();
+            }));
+            right.Children.Add(MakeToggleRow("Pause in fullscreen apps", _config.LiveWallpaperPauseFullscreen, delegate(bool v)
+            {
+                _config.LiveWallpaperPauseFullscreen = v;
+                ConfigStore.Save(_config);
+                if (_liveWallpaper != null) _liveWallpaper.SetFullscreenPaused(_isFullscreen);
+            }));
+
+            AddSliderSetting(right, "Volume", 0.0, 1.0, _config.LiveWallpaperVolume,
+                delegate(double v) { return Math.Round(v * 100) + "%"; },
+                delegate(double v)
+                {
+                    _config.LiveWallpaperVolume = v;
+                    ConfigStore.Save(_config);
+                    if (_liveWallpaper != null) _liveWallpaper.UpdateAudio();
+                });
 
             return g;
         }
@@ -2555,6 +2657,11 @@ namespace NotchFlow
             _config.DockAutoHideFullscreen = def.DockAutoHideFullscreen;
             _config.DockShowTooltips = def.DockShowTooltips;
             _config.DockLaunchBounce = def.DockLaunchBounce;
+            _config.LiveWallpaperEnabled = def.LiveWallpaperEnabled;
+            _config.LiveWallpaperPath = def.LiveWallpaperPath;
+            _config.LiveWallpaperMuted = def.LiveWallpaperMuted;
+            _config.LiveWallpaperVolume = def.LiveWallpaperVolume;
+            _config.LiveWallpaperPauseFullscreen = def.LiveWallpaperPauseFullscreen;
             ConfigStore.Save(_config);
 
             _theme = NotchTheme.Get(_config.Theme);
@@ -2566,6 +2673,7 @@ namespace NotchFlow
                 if (_config.MacDockEnabled) _dock.ActivateDock();
                 else _dock.DeactivateDock();
             }
+            if (_liveWallpaper != null) _liveWallpaper.StopAndHide();
             RebuildSettingsSubPages();
             ShowToast("↺", "Defaults Restored", "All settings reset");
         }
@@ -2849,6 +2957,7 @@ namespace NotchFlow
                 _fullscreenMode = fsMode;
                 if (_isFullscreen && _isExpanded && !_isPinnedOpen) Collapse();
                 if (_dock != null) _dock.SetFullscreenHidden(_isFullscreen);
+                if (_liveWallpaper != null) _liveWallpaper.SetFullscreenPaused(_isFullscreen);
                 UpdateVisualState();
             }
 
