@@ -13,6 +13,7 @@ A lightweight, native Windows **Dynamic Island / Notch** app inspired by NotchPi
 - **Universal Now Playing + Synced Lyrics:** Reads real Windows media sessions (Spotify, YouTube in Chrome/Brave/Edge, Apple Music, VLC) with album art, ambient glow, interactive seek bar, live CoreAudio equalizer bars, and synced lyrics via LRCLIB.
 - **Game Strip & Fullscreen Auto-Hide:** Compact top-center overlay showing live CPU, RAM, GPU usage/temp (NVIDIA), battery, mic state, and active track during fullscreen apps or games.
 - **System Controls & Global Mic Mute:** Volume slider, 1-click default audio output switcher, global microphone mute across all capture devices with call/mute timer, quick actions (Screenshot, Wi-Fi, Bluetooth, Night Light, Sound, Task Manager, Lock PC), and pinned launcher.
+- **Live Wallpaper:** Plays looping video wallpapers (`.mp4`, `.wmv`, `.mov`, `.avi`) behind desktop icons using hardware-accelerated `MediaElement`, with mute, volume control, and **Pause in fullscreen apps** enabled by default (so CPU/GPU usage drops to ~0% while gaming).
 - **Live Weather & Clock:** Powered by Open-Meteo (no API key needed) with city search in Settings.
 
 ## Global Hotkeys
