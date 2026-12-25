@@ -44,6 +44,17 @@ namespace NotchFlow
         public bool LiveWallpaperMuted { get; set; }
         public double LiveWallpaperVolume { get; set; }
         public bool LiveWallpaperPauseFullscreen { get; set; }
+        public bool GameDrawerEnabled { get; set; }
+        public string GameDrawerSide { get; set; } // "Right" or "Left"
+        public bool GameDrawerEdgeTrigger { get; set; }
+        public bool GameDrawerHoverOpen { get; set; }
+        public bool GameDrawerAutoHideOnLaunch { get; set; }
+        public bool GameDrawerAnimations { get; set; }
+        public bool GameDrawerShowStats { get; set; }
+        public double GameDrawerCardSize { get; set; }
+        public int GameDrawerColumns { get; set; }
+        public double GameDrawerOpacity { get; set; }
+        public List<GameItem> Games { get; set; }
         public string ScratchpadText { get; set; }
         public List<PinnedShortcut> Shortcuts { get; set; }
         public List<ReminderItem> Reminders { get; set; }
@@ -80,6 +91,17 @@ namespace NotchFlow
             LiveWallpaperMuted = true;
             LiveWallpaperVolume = 0.35;
             LiveWallpaperPauseFullscreen = true;
+            GameDrawerEnabled = true;
+            GameDrawerSide = "Right";
+            GameDrawerEdgeTrigger = true;
+            GameDrawerHoverOpen = false;
+            GameDrawerAutoHideOnLaunch = true;
+            GameDrawerAnimations = true;
+            GameDrawerShowStats = true;
+            GameDrawerCardSize = 104;
+            GameDrawerColumns = 3;
+            GameDrawerOpacity = 0.88;
+            Games = new List<GameItem>();
             ScratchpadText = "";
             Shortcuts = new List<PinnedShortcut>
             {
@@ -92,6 +114,19 @@ namespace NotchFlow
             ShelfFiles = new List<ShelfFileItem>();
             PinnedClips = new List<ClipboardItem>();
         }
+    }
+
+    public class GameItem
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Target { get; set; }
+        public string IconPath { get; set; }
+        public string Category { get; set; } // "Steam", "Epic", "Installed", "Custom"
+        public bool Favorite { get; set; }
+        public string LastPlayedIso { get; set; }
+        public int PlayCount { get; set; }
+        public string AccentHex { get; set; }
     }
 
     public class PinnedShortcut
@@ -174,6 +209,19 @@ namespace NotchFlow
                         if (cfg.Reminders == null) cfg.Reminders = new List<ReminderItem>();
                         if (cfg.ShelfFiles == null) cfg.ShelfFiles = new List<ShelfFileItem>();
                         if (cfg.PinnedClips == null) cfg.PinnedClips = new List<ClipboardItem>();
+                        if (cfg.Games == null) cfg.Games = new List<GameItem>();
+                        if (raw.IndexOf("GameDrawerEnabled") < 0) cfg.GameDrawerEnabled = true;
+                        if (string.IsNullOrEmpty(cfg.GameDrawerSide)) cfg.GameDrawerSide = "Right";
+                        if (raw.IndexOf("GameDrawerEdgeTrigger") < 0) cfg.GameDrawerEdgeTrigger = true;
+                        if (raw.IndexOf("GameDrawerAutoHideOnLaunch") < 0) cfg.GameDrawerAutoHideOnLaunch = true;
+                        if (raw.IndexOf("GameDrawerAnimations") < 0) cfg.GameDrawerAnimations = true;
+                        if (raw.IndexOf("GameDrawerShowStats") < 0) cfg.GameDrawerShowStats = true;
+                        if (raw.IndexOf("GameDrawerCardSize") < 0 || cfg.GameDrawerCardSize < 72) cfg.GameDrawerCardSize = 104;
+                        if (cfg.GameDrawerCardSize > 140) cfg.GameDrawerCardSize = 140;
+                        if (raw.IndexOf("GameDrawerColumns") < 0 || cfg.GameDrawerColumns < 2) cfg.GameDrawerColumns = 3;
+                        if (cfg.GameDrawerColumns > 4) cfg.GameDrawerColumns = 4;
+                        if (raw.IndexOf("GameDrawerOpacity") < 0 || cfg.GameDrawerOpacity < 0.45) cfg.GameDrawerOpacity = 0.88;
+                        if (cfg.GameDrawerOpacity > 0.99) cfg.GameDrawerOpacity = 0.99;
                         if (cfg.CollapsedWidth < 160) cfg.CollapsedWidth = 220;
                         if (cfg.CollapsedHeight < 28) cfg.CollapsedHeight = 34;
                         if (cfg.GlassBlur < 4) cfg.GlassBlur = 14;
