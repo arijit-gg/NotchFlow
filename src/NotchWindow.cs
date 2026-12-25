@@ -23,6 +23,7 @@ namespace NotchFlow
         private const int HOTKEY_MIC_MUTE = 9001;
         private const int HOTKEY_TOGGLE_ISLAND = 9002;
         private const int HOTKEY_GAME_STRIP = 9003;
+        private const int HOTKEY_GAME_DRAWER = 9004;
 
         private readonly AppConfig _config;
         private NotchTheme _theme;
@@ -31,6 +32,7 @@ namespace NotchFlow
         private TrayManager _tray;
         private MacDockWindow _dock;
         private LiveWallpaperWindow _liveWallpaper;
+        private GameDrawerWindow _gameDrawer;
 
         private IntPtr _hwnd = IntPtr.Zero;
         private HwndSource _hwndSource;
@@ -344,6 +346,7 @@ namespace NotchFlow
             _tray = new TrayManager(
                 delegate { Dispatcher.BeginInvoke(new Action(ToggleExpandPinned)); },
                 delegate { Dispatcher.BeginInvoke(new Action(ToggleGameStripManual)); },
+                delegate { Dispatcher.BeginInvoke(new Action(delegate { if (_gameDrawer != null) _gameDrawer.ToggleDrawer(); })); },
                 delegate { Dispatcher.BeginInvoke(new Action(ToggleMicMuteAction)); },
                 delegate { Dispatcher.BeginInvoke(new Action(ToggleMacDockAction)); },
                 delegate(string t) { Dispatcher.BeginInvoke(new Action(delegate { SetTheme(t); })); },
@@ -354,6 +357,10 @@ namespace NotchFlow
             _dock = new MacDockWindow(_config, _theme);
             if (_config.MacDockEnabled)
                 _dock.ActivateDock();
+
+            _gameDrawer = new GameDrawerWindow(_config, _theme);
+            if (_config.GameDrawerEnabled)
+                _gameDrawer.Show();
 
             _liveWallpaper = new LiveWallpaperWindow(_config);
             if (_config.LiveWallpaperEnabled && !string.IsNullOrWhiteSpace(_config.LiveWallpaperPath))
@@ -372,6 +379,7 @@ namespace NotchFlow
             NativeInterop.RegisterHotKey(_hwnd, HOTKEY_MIC_MUTE, NativeInterop.MOD_CONTROL | NativeInterop.MOD_ALT | NativeInterop.MOD_NOREPEAT, (uint)'M');
             NativeInterop.RegisterHotKey(_hwnd, HOTKEY_TOGGLE_ISLAND, NativeInterop.MOD_CONTROL | NativeInterop.MOD_ALT | NativeInterop.MOD_NOREPEAT, (uint)'N');
             NativeInterop.RegisterHotKey(_hwnd, HOTKEY_GAME_STRIP, NativeInterop.MOD_CONTROL | NativeInterop.MOD_ALT | NativeInterop.MOD_NOREPEAT, (uint)'G');
+            NativeInterop.RegisterHotKey(_hwnd, HOTKEY_GAME_DRAWER, NativeInterop.MOD_CONTROL | NativeInterop.MOD_ALT | NativeInterop.MOD_NOREPEAT, (uint)'L');
 
             _hwndSource = HwndSource.FromHwnd(_hwnd);
             if (_hwndSource != null) _hwndSource.AddHook(WndProc);
@@ -388,6 +396,7 @@ namespace NotchFlow
                 if (id == HOTKEY_MIC_MUTE) { ToggleMicMuteAction(); handled = true; }
                 else if (id == HOTKEY_TOGGLE_ISLAND) { ToggleExpandPinned(); handled = true; }
                 else if (id == HOTKEY_GAME_STRIP) { ToggleGameStripManual(); handled = true; }
+                else if (id == HOTKEY_GAME_DRAWER) { if (_gameDrawer != null) _gameDrawer.ToggleDrawer(); handled = true; }
             }
             return IntPtr.Zero;
         }
@@ -401,7 +410,9 @@ namespace NotchFlow
                     NativeInterop.UnregisterHotKey(_hwnd, HOTKEY_MIC_MUTE);
                     NativeInterop.UnregisterHotKey(_hwnd, HOTKEY_TOGGLE_ISLAND);
                     NativeInterop.UnregisterHotKey(_hwnd, HOTKEY_GAME_STRIP);
+                    NativeInterop.UnregisterHotKey(_hwnd, HOTKEY_GAME_DRAWER);
                 }
+                if (_gameDrawer != null) { _gameDrawer.Dispose(); _gameDrawer.Close(); _gameDrawer = null; }
                 if (_dock != null) { _dock.DeactivateDock(); _dock.Close(); _dock = null; }
             if (_liveWallpaper != null) { _liveWallpaper.Dispose(); _liveWallpaper = null; }
                 if (_liveWallpaper != null) { _liveWallpaper.Dispose(); _liveWallpaper = null; }
@@ -2787,6 +2798,7 @@ namespace NotchFlow
             ApplyGlassParameters();
             UpdateLiveBackdrop();
             if (_dock != null) _dock.ApplyTheme(_theme);
+            if (_gameDrawer != null) _gameDrawer.ApplyTheme(_theme);
 
             _colLeftGlyph.Foreground = _theme.Accent;
             _colRightText.Foreground = _theme.TextPrimary;
