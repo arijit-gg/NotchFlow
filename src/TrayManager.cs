@@ -10,6 +10,7 @@ namespace NotchFlow
         private NotifyIcon _icon;
         private readonly Action _onToggleExpand;
         private readonly Action _onToggleGameStrip;
+        private readonly Action _onToggleGameDrawer;
         private readonly Action _onToggleMicMute;
         private readonly Action _onToggleDock;
         private readonly Action<string> _onSelectTheme;
@@ -19,6 +20,7 @@ namespace NotchFlow
         public TrayManager(
             Action onToggleExpand,
             Action onToggleGameStrip,
+            Action onToggleGameDrawer,
             Action onToggleMicMute,
             Action onToggleDock,
             Action<string> onSelectTheme,
@@ -27,6 +29,7 @@ namespace NotchFlow
         {
             _onToggleExpand = onToggleExpand;
             _onToggleGameStrip = onToggleGameStrip;
+            _onToggleGameDrawer = onToggleGameDrawer;
             _onToggleMicMute = onToggleMicMute;
             _onToggleDock = onToggleDock;
             _onSelectTheme = onSelectTheme;
@@ -42,6 +45,7 @@ namespace NotchFlow
             ContextMenuStrip menu = new ContextMenuStrip();
             menu.Items.Add("Open / Close Island (Ctrl+Alt+N)", null, delegate { if (_onToggleExpand != null) _onToggleExpand(); });
             menu.Items.Add("Toggle Game Strip (Ctrl+Alt+G)", null, delegate { if (_onToggleGameStrip != null) _onToggleGameStrip(); });
+            menu.Items.Add("Toggle Game Drawer (Ctrl+Alt+L)", null, delegate { if (_onToggleGameDrawer != null) _onToggleGameDrawer(); });
             menu.Items.Add("Toggle Mic Mute (Ctrl+Alt+M)", null, delegate { if (_onToggleMicMute != null) _onToggleMicMute(); });
             menu.Items.Add("Toggle macOS Dock", null, delegate { if (_onToggleDock != null) _onToggleDock(); });
             menu.Items.Add(new ToolStripSeparator());
